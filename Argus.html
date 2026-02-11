@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Argus - Web Fuzzer</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Ubuntu', sans-serif;
+            background: linear-gradient(135deg, #4a1a6b 0%, #6b2d8b 25%, #8b4a9b 50%, #6b2d8b 75%, #4a1a6b 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 8s ease infinite;
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(ellipse at center, transparent 0%, rgba(0,0,0,0.3) 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .gnome-toolbar {
+            background: linear-gradient(180deg, #3d3d3d 0%, #2d2d2d 50%, #1d1d1d 100%);
+            border-bottom: 2px solid #5a5a5a;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+            position: relative;
+            z-index: 100;
+        }
+
+        .gnome-toolbar::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(180deg, rgba(0,0,0,0.3) 0%, transparent 100%);
+        }
+
+        .toolbar-logo {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 50%, #6c3483 100%);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.2);
+        }
+
+        .toolbar-title {
+            font-size: 18px;
+            font-weight: 500;
+            color: #fff;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .toolbar-credit {
+            font-size: 11px;
+            color: #aaa;
+            margin-left: auto;
+        }
+
+        .toolbar-separator {
+            width: 1px;
+            height: 24px;
+            background: linear-gradient(180deg, transparent 0%, #5a5a5a 50%, transparent 100%);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .glossy-card {
+            background: linear-gradient(180deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.05) 50%, rgba(255,255,255,0.02) 100%);
+            border-radius: 16px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.1);
+            margin-bottom: 24px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 500;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            color: #fff;
+            font-family: 'Ubuntu', sans-serif;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #9b59b6;
+            box-shadow: 0 0 0 3px rgba(155, 89, 182, 0.3), inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .form-input::placeholder {
+            color: rgba(255,255,255,0.4);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Ubuntu', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #9b59b6 0%, #8e44ad 50%, #6c3483 100%);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(155, 89, 182, 0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(180deg, #a66bbe 0%, #9b59b6 50%, #7d3c98 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(155, 89, 182, 0.5), inset 0 1px 0 rgba(255,255,255,0.2);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 8px rgba(155, 89, 182, 0.4), inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .btn-danger {
+            background: linear-gradient(180deg, #e74c3c 0%, #c0392b 50%, #922b21 100%);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(180deg, #ec7063 0%, #e74c3c 50%, #c0392b 100%);
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-item {
+            background: rgba(0,0,0,0.2);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff 0%, #ddd 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: rgba(255,255,255,0.6);
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-found .stat-value {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+        }
+
+        .live-feed {
+            background: rgba(0,0,0,0.4);
+            border-radius: 12px;
+            max-height: 500px;
+            overflow-y: auto;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .live-feed::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .live-feed::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.3);
+            border-radius: 4px;
+        }
+
+        .live-feed::-webkit-scrollbar-thumb {
+            background: rgba(155, 89, 182, 0.5);
+            border-radius: 4px;
+        }
+
+        .feed-item {
+            padding: 10px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-family: 'Ubuntu Mono', monospace;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .feed-item:last-child {
+            border-bottom: none;
+        }
+
+        .feed-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .feed-url {
+            flex: 1;
+            word-break: break-all;
+            color: rgba(255,255,255,0.9);
+        }
+
+        .feed-code {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .feed-success .feed-status {
+            background: #2ecc71;
+            box-shadow: 0 0 8px rgba(46, 204, 113, 0.8);
+        }
+
+        .feed-success .feed-code {
+            background: rgba(46, 204, 113, 0.3);
+            color: #2ecc71;
+            border: 1px solid #2ecc71;
+        }
+
+        .feed-fail .feed-status {
+            background: #922b21;
+            box-shadow: 0 0 8px rgba(192, 57, 43, 0.8);
+        }
+
+        .feed-fail .feed-code {
+            background: rgba(192, 57, 43, 0.3);
+            color: #e74c3c;
+            border: 1px solid #e74c3c;
+        }
+
+        .feed-redirect .feed-status {
+            background: #f39c12;
+            box-shadow: 0 0 8px rgba(243, 156, 18, 0.8);
+        }
+
+        .feed-redirect .feed-code {
+            background: rgba(243, 156, 18, 0.3);
+            color: #f39c12;
+            border: 1px solid #f39c12;
+        }
+
+        .progress-container {
+            margin-top: 16px;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #9b59b6 0%, #8e44ad 50%, #6c3483 100%);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(155, 89, 182, 0.5);
+        }
+
+        .progress-text {
+            text-align: center;
+            margin-top: 8px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.6);
+        }
+
+        .wordlist-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 12px;
+        }
+
+        .wordlist-item {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .wordlist-item:hover {
+            background: rgba(155, 89, 182, 0.2);
+            border-color: rgba(155, 89, 182, 0.5);
+        }
+
+        .wordlist-item.selected {
+            background: rgba(155, 89, 182, 0.3);
+            border-color: #9b59b6;
+        }
+
+        .wordlist-item input[type="checkbox"] {
+            margin-right: 10px;
+        }
+
+        .wordlist-name {
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .wordlist-path {
+            font-size: 11px;
+            color: rgba(255,255,255,0.5);
+            margin-top: 4px;
+            word-break: break-all;
+        }
+
+        .rate-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.6);
+        }
+
+        .rate-pulse {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #2ecc71;
+            animation: pulse 1s ease infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        .thread-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .thread-slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 6px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .thread-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .thread-value {
+            background: rgba(155, 89, 182, 0.3);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-weight: 600;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .gnome-toolbar {
+                flex-wrap: wrap;
+                padding: 8px;
+            }
+            
+            .container {
+                padding: 16px;
+            }
+            
+            .stats-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="gnome-toolbar">
+        <div class="toolbar-logo">A</div>
+        <span class="toolbar-title">Argus</span>
+        <div class="toolbar-separator"></div>
+        <span class="toolbar-credit">Created by Caleb Drawhorn</span>
+    </div>
+
+    <div class="container">
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-value" id="attempts">0</div>
+                <div class="stat-label">Attempts</div>
+            </div>
+            <div class="stat-item stat-found">
+                <div class="stat-value" id="found">0</div>
+                <div class="stat-label">Found (200 OK)</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="forbidden">0</div>
+                <div class="stat-label">Forbidden (403)</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="rate">0</div>
+                <div class="stat-label">Req/sec</div>
+            </div>
+        </div>
+
+        <div class="glossy-card">
+            <div class="card-header">
+                <div class="card-icon">⚙</div>
+                <span class="card-title">Configuration</span>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Target URL</label>
+                <input type="text" class="form-input" id="targetUrl" placeholder="http://example.com/" value="http://localhost/">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Extension (optional)</label>
+                <input type="text" class="form-input" id="extension" placeholder="php, html, txt (leave empty for none)">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Thread Count</label>
+                <div class="thread-control">
+                    <input type="range" class="thread-slider" id="threadCount" min="1" max="100" value="25">
+                    <span class="thread-value" id="threadValue">5</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Select Wordlists</label>
+                <div class="wordlist-grid" id="wordlistGrid">
+                    <div class="wordlist-item selected" data-path="common">
+                        <input type="checkbox" checked>
+                        <span class="wordlist-name">Common Paths</span>
+                        <div class="wordlist-path">/home/caleb/SecLists/Discovery/Web-Content/common.txt</div>
+                    </div>
+                    <div class="wordlist-item selected" data-path="extensions">
+                        <input type="checkbox" checked>
+                        <span class="wordlist-name">Large Extensions</span>
+                        <div class="wordlist-path">/home/caleb/SecLists/Discovery/Web-Content/raft-large-extensions.txt</div>
+                    </div>
+                    <div class="wordlist-item" data-path="custom">
+                        <input type="checkbox">
+                        <span class="wordlist-name">Custom Wordlist</span>
+                        <div class="wordlist-path">Enter custom path below</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group" id="customWordlistGroup" style="display: none;">
+                <label class="form-label">Custom Wordlist Path</label>
+                <input type="text" class="form-input" id="customWordlist" placeholder="/path/to/wordlist.txt">
+            </div>
+
+            <div class="form-group">
+                <button class="btn btn-primary" id="startBtn" onclick="startFuzzing()">
+                    ▶ Start Fuzzing
+                </button>
+                <button class="btn btn-danger" id="stopBtn" onclick="stopFuzzing()" style="display: none;">
+                    ■ Stop
+                </button>
+            </div>
+
+            <div class="progress-container" id="progressContainer" style="display: none;">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+                <div class="progress-text" id="progressText">0 / 0 words tested</div>
+            </div>
+        </div>
+
+        <div class="glossy-card">
+            <div class="card-header">
+                <div class="card-icon" style="background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);">✓</div>
+                <span class="card-title">Live Feed</span>
+                <div class="rate-indicator" id="rateIndicator" style="display: none;">
+                    <div class="rate-pulse"></div>
+                    <span>Scanning...</span>
+                </div>
+            </div>
+
+            <div class="live-feed" id="liveFeed">
+                <div style="padding: 20px; text-align: center; color: rgba(255,255,255,0.5);">
+                    Ready to scan. Configure options and click Start Fuzzing.
+                </div>
+            </div>
+        </div>
+
+        <!-- Found Paths Card -->
+        <div class="glossy-card">
+            <div class="card-header">
+                <div class="card-icon" style="background: linear-gradient(135deg, #27ae60 0%, #1e8449 100%);">📁</div>
+                <span class="card-title">Found Paths (<span id="foundCount">0</span>)</span>
+                <button class="btn btn-primary" onclick="copyFoundPaths()" style="padding: 6px 12px; font-size: 12px;">📋 Copy All</button>
+            </div>
+
+            <div class="live-feed" id="foundFeed" style="max-height: 300px;">
+                <div style="padding: 20px; text-align: center; color: rgba(255,255,255,0.5);">
+                    No paths found yet.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let isRunning = false;
+        let allWords = [];
+        let testedWords = new Set();
+        let foundCount = 0;
+        let forbiddenCount = 0;
+        let attempts = 0;
+        let startTime = 0;
+        let rateUpdateInterval = null;
+        let scanQueue = [];
+        let activeScans = 0;
+        let completedScans = 0;
+        let serverConnected = false;
+        let pendingFeedItems = [];
+        let lastProgressCount = 0;
+        let progressCheckInterval = null;
+        const UI_UPDATE_INTERVAL = 100;
+        const FEED_LIMIT = 100;
+
+        // Test server connection on load
+        async function testServerConnection() {
+            try {
+                const response = await fetch('/status');
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('Server connected:', data);
+                    serverConnected = true;
+                    document.getElementById('liveFeed').innerHTML = '<div style="padding:20px;text-align:center;color:#2ecc71;">Server connected! Ready to scan.</div>';
+                } else {
+                    console.log('Server returned error:', response.status);
+                    serverConnected = false;
+                }
+            } catch (e) {
+                console.log('Server not connected:', e);
+                serverConnected = false;
+                document.getElementById('liveFeed').innerHTML = '<div style="padding:20px;text-align:center;color:#e74c3c;">Server not connected!<br>Run: python3 argus_server.py<br>Then refresh this page.</div>';
+            }
+        }
+        testServerConnection();
+
+        // Thread count slider
+        document.getElementById('threadCount').addEventListener('input', function(e) {
+            document.getElementById('threadValue').textContent = e.target.value;
+        });
+
+        // Wordlist selection
+        document.querySelectorAll('.wordlist-item').forEach(item => {
+            item.addEventListener('click', function(e) {
+                if (e.target.tagName !== 'INPUT') {
+                    const checkbox = this.querySelector('input[type="checkbox"]');
+                    checkbox.checked = !checkbox.checked;
+                }
+                
+                const checkbox = this.querySelector('input[type="checkbox"]');
+                this.classList.toggle('selected', checkbox.checked);
+                
+                const customGroup = document.getElementById('customWordlistGroup');
+                customGroup.style.display = this.dataset.path === 'custom' && checkbox.checked ? 'block' : 'none';
+            });
+        });
+
+        function getSelectedWordlists() {
+            const selected = [];
+            document.querySelectorAll('.wordlist-item').forEach(item => {
+                const checkbox = item.querySelector('input[type="checkbox"]');
+                if (checkbox.checked) {
+                    if (item.dataset.path === 'custom') {
+                        const customPath = document.getElementById('customWordlist').value.trim();
+                        if (customPath) selected.push(customPath);
+                    } else {
+                        selected.push(item.dataset.path);
+                    }
+                }
+            });
+            return selected;
+        }
+
+        async function loadWordlists(paths) {
+            allWords = [];
+            testedWords.clear();
+            
+            console.log('Loading wordlists:', paths);
+            
+            for (const path of paths) {
+                try {
+                    console.log('Fetching wordlist:', path);
+                    const response = await fetch('/read-wordlist?path=' + encodeURIComponent(path));
+                    console.log('Response status:', response.status);
+                    
+                    if (!response.ok) {
+                        console.log('Error response:', response.status, response.statusText);
+                        continue;
+                    }
+                    
+                    const words = await response.json();
+                    console.log('Loaded words from', path, ':', words.length);
+                    
+                    if (words.length > 0) {
+                        allWords = [...allWords, ...words];
+                    }
+                } catch (e) {
+                    console.log('Could not load wordlist: ' + path, e);
+                }
+            }
+            
+            // Remove duplicates
+            allWords = [...new Set(allWords)];
+            console.log('Total unique words:', allWords.length);
+            
+            if (allWords.length <= 30) {
+                console.warn('Using small/fallback wordlist. Install SecLists for better coverage.');
+            }
+            
+            return allWords;
+        }
+
+        async function fuzzUrl(fullUrl) {
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000);
+                
+                const response = await fetch('/fuzz?url=' + encodeURIComponent(fullUrl), {
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+                
+                if (!response.ok) {
+                    throw new Error('Response not OK: ' + response.status);
+                }
+                
+                const result = await response.json();
+                return result.status;
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    // Only log non-timeout errors
+                }
+                return 0;
+            }
+        }
+
+        async function startFuzzing() {
+            if (!serverConnected) {
+                alert('Server not connected! Make sure the server is running:\npython3 argus_server.py\n\nThen refresh this page.');
+                return;
+            }
+            
+            if (isRunning) return;
+
+            const targetUrl = document.getElementById('targetUrl').value.trim();
+            const extension = document.getElementById('extension').value.trim();
+            const threadCount = parseInt(document.getElementById('threadCount').value);
+            
+            if (!targetUrl) {
+                alert('Please enter a target URL');
+                return;
+            }
+
+            let baseUrl = targetUrl;
+            if (!baseUrl.startsWith('http://') && !baseUrl.startsWith('https://')) {
+                baseUrl = 'http://' + baseUrl;
+            }
+            if (!baseUrl.endsWith('/')) {
+                baseUrl += '/';
+            }
+
+            const selectedPaths = getSelectedWordlists();
+            console.log('Selected wordlists:', selectedPaths);
+            if (selectedPaths.length === 0) {
+                alert('Please select at least one wordlist');
+                return;
+            }
+            
+            // Reset state
+            foundCount = 0;
+            forbiddenCount = 0;
+            attempts = 0;
+            testedWords.clear();
+            completedScans = 0;
+            activeScans = 0;
+            
+            document.getElementById('liveFeed').innerHTML = '<div style="padding:20px;text-align:center;color:rgba(255,255,255,0.5);">Loading wordlists...</div>';
+            
+            // Clear found paths box
+            document.getElementById('foundFeed').innerHTML = '<div style="padding: 20px; text-align: center; color: rgba(255,255,255,0.5);">No paths found yet.</div>';
+            document.getElementById('foundCount').textContent = '0';
+            
+            // Update UI
+            document.getElementById('startBtn').style.display = 'none';
+            document.getElementById('stopBtn').style.display = 'inline-flex';
+            document.getElementById('progressContainer').style.display = 'block';
+            document.getElementById('rateIndicator').style.display = 'flex';
+
+            isRunning = true;
+            startTime = Date.now();
+
+            // Load wordlists
+            const words = await loadWordlists(selectedPaths);
+            
+            if (words.length === 0) {
+                document.getElementById('liveFeed').innerHTML = '<div style="padding:20px;text-align:center;color:#e74c3c;">Error: No words loaded from wordlists.<br>Check browser console for details (F12).</div>';
+                document.getElementById('startBtn').style.display = 'inline-flex';
+                document.getElementById('stopBtn').style.display = 'none';
+                document.getElementById('progressContainer').style.display = 'none';
+                isRunning = false;
+                return;
+            }
+            
+            console.log('Starting scan with ' + words.length + ' words and ' + threadCount + ' threads');
+            
+            // Clear loading message
+            document.getElementById('liveFeed').innerHTML = '';
+            
+            // Build scan queue with proper URL construction
+            scanQueue = [];
+            for (const word of words) {
+                let fullPath = word;
+                // Remove leading slash if present
+                if (fullPath.startsWith('/')) {
+                    fullPath = fullPath.substring(1);
+                }
+                // Add extension if specified
+                if (extension && !fullPath.endsWith('.' + extension)) {
+                    fullPath = fullPath + '.' + extension;
+                }
+                const fullUrl = baseUrl + fullPath;
+                scanQueue.push(fullUrl);
+            }
+            
+            console.log('Scan queue built with ' + scanQueue.length + ' URLs');
+            
+            document.getElementById('progressText').textContent = '0 / ' + words.length + ' words tested';
+
+            // Start rate update interval
+            rateUpdateInterval = setInterval(updateRate, 100);
+            
+            // Progress watchdog - restart workers if stuck
+            lastProgressCount = 0;
+            progressCheckInterval = setInterval(() => {
+                if (!isRunning) return;
+                
+                // If no progress for 3 seconds, force process queue
+                if (completedScans === lastProgressCount && scanQueue.length > 0) {
+                    console.log('No progress detected, restarting worker...');
+                    processQueue();
+                }
+                lastProgressCount = completedScans;
+            }, 3000);
+
+            // Start scanning with concurrency control
+            const processQueue = async () => {
+                while (scanQueue.length > 0 && activeScans < threadCount && isRunning) {
+                    if (scanQueue.length === 0) break;
+                    
+                    const url = scanQueue.shift();
+                    activeScans++;
+                    
+                    try {
+                        const status = await fuzzUrl(url);
+                        activeScans--;
+                        
+                        if (!isRunning) return;
+                        
+                        attempts++;
+                        testedWords.add(url);
+                        
+                        let itemClass = 'fail';
+                        let statusCode = status;
+                        
+                        if (status === 200) {
+                            foundCount++;
+                            itemClass = 'success';
+                            addFoundPath(url);
+                        } else if (status === 403) {
+                            forbiddenCount++;
+                            itemClass = 'fail';
+                        } else if (status === 301 || status === 302) {
+                            itemClass = 'redirect';
+                        }
+
+                        addFeedItem(url, statusCode, itemClass);
+                        updateStats();
+                        
+                        completedScans++;
+                        
+                        // Schedule next batch check
+                        setTimeout(() => {
+                            if (scanQueue.length > 0 && isRunning) {
+                                processQueue();
+                            } else if (completedScans >= words.length) {
+                                stopFuzzing(true);
+                            }
+                        }, 10);
+                    } catch (err) {
+                        activeScans--;
+                        if (!isRunning) return;
+                        
+                        attempts++;
+                        testedWords.add(url);
+                        addFeedItem(url, 0, 'fail');
+                        updateStats();
+                        completedScans++;
+                        
+                        setTimeout(() => {
+                            if (scanQueue.length > 0 && isRunning) {
+                                processQueue();
+                            } else if (completedScans >= words.length) {
+                                stopFuzzing(true);
+                            }
+                        }, 10);
+                    }
+                }
+            };
+            
+            // Start initial workers
+            const initialWorkers = Math.min(threadCount, scanQueue.length);
+            for (let i = 0; i < initialWorkers; i++) {
+                processQueue();
+            }
+            
+            // Check if queue was empty initially
+            if (scanQueue.length === 0) {
+                console.error('No URLs in queue - wordlist may be empty');
+                document.getElementById('liveFeed').innerHTML = '<div style="padding:20px;text-align:center;color:#e74c3c;">Error: Wordlist is empty.<br>Check browser console for details.</div>';
+                stopFuzzing();
+            }
+        }
+
+        function addFeedItem(url, status, itemClass) {
+            // Queue item for batched update
+            pendingFeedItems.push({ url, status, itemClass });
+        }
+
+        function flushFeedItems() {
+            if (pendingFeedItems.length === 0) return;
+            
+            const feed = document.getElementById('liveFeed');
+            
+            // Only add new items at the beginning
+            for (const item of pendingFeedItems) {
+                const div = document.createElement('div');
+                div.className = 'feed-item ' + item.itemClass;
+                div.innerHTML = `
+                    <div class="feed-status"></div>
+                    <span class="feed-url">${escapeHtml(item.url)}</span>
+                    <span class="feed-code">${item.status || 'ERR'}</span>
+                `;
+                feed.insertBefore(div, feed.firstChild);
+            }
+            
+            // Limit feed items
+            while (feed.children.length > FEED_LIMIT) {
+                feed.removeChild(feed.lastChild);
+            }
+            
+            pendingFeedItems = [];
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function addFoundPath(url) {
+            const feed = document.getElementById('foundFeed');
+            
+            // Remove "No paths found yet" message if present
+            const emptyMsg = feed.querySelector('div[style*="text-align: center"]');
+            if (emptyMsg) {
+                emptyMsg.remove();
+            }
+            
+            const item = document.createElement('div');
+            item.className = 'feed-item success';
+            item.innerHTML = `
+                <div class="feed-status" style="background: #2ecc71; box-shadow: 0 0 8px rgba(46, 204, 113, 0.8);"></div>
+                <span class="feed-url">${escapeHtml(url)}</span>
+                <span class="feed-code" style="background: rgba(46, 204, 113, 0.3); color: #2ecc71; border: 1px solid #2ecc71;">200</span>
+            `;
+            
+            feed.insertBefore(item, feed.firstChild);
+            
+            // Update count
+            document.getElementById('foundCount').textContent = foundCount;
+            
+            // Limit to 100 found paths
+            while (feed.children.length > 100) {
+                feed.removeChild(feed.lastChild);
+            }
+        }
+
+        function copyFoundPaths() {
+            const feed = document.getElementById('foundFeed');
+            const items = feed.querySelectorAll('.feed-url');
+            const paths = Array.from(items).map(item => item.textContent);
+            
+            if (paths.length === 0) {
+                alert('No paths to copy!');
+                return;
+            }
+            
+            const text = paths.join('\n');
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Copied ' + paths.length + ' paths to clipboard!');
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                alert('Failed to copy paths to clipboard');
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('attempts').textContent = attempts;
+            document.getElementById('found').textContent = foundCount;
+            document.getElementById('forbidden').textContent = forbiddenCount;
+            
+            const total = testedWords.size;
+            document.getElementById('progressFill').style.width = allWords.length > 0 ? 
+                (total / allWords.length * 100) + '%' : '0%';
+            document.getElementById('progressText').textContent = total + ' / ' + allWords.length + ' words tested';
+            
+            // Flush feed items periodically
+            flushFeedItems();
+        }
+
+        function updateRate() {
+            const elapsed = (Date.now() - startTime) / 1000;
+            const rate = elapsed > 0 ? Math.round(attempts / elapsed) : 0;
+            document.getElementById('rate').textContent = rate;
+        }
+
+        function stopFuzzing(completed = false) {
+            if (!isRunning && !completed) return;
+            
+            isRunning = false;
+            
+            // Clear rate interval
+            if (rateUpdateInterval) {
+                clearInterval(rateUpdateInterval);
+                rateUpdateInterval = null;
+            }
+            
+            // Clear progress check interval
+            if (progressCheckInterval) {
+                clearInterval(progressCheckInterval);
+                progressCheckInterval = null;
+            }
+            
+            // Flush any pending feed items
+            flushFeedItems();
+            
+            // Update UI
+            document.getElementById('startBtn').style.display = 'inline-flex';
+            document.getElementById('stopBtn').style.display = 'none';
+            document.getElementById('rateIndicator').style.display = 'none';
+            
+            const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+            
+            if (completed) {
+                const feed = document.getElementById('liveFeed');
+                const item = document.createElement('div');
+                item.className = 'feed-item success';
+                item.style.background = 'rgba(46, 204, 113, 0.2)';
+                item.innerHTML = `
+                    <div class="feed-status" style="background: #2ecc71;"></div>
+                    <span class="feed-url"><strong>Scan Complete!</strong> Found ${foundCount} paths in ${elapsed}s</span>
+                `;
+                feed.insertBefore(item, feed.firstChild);
+                
+                // Add completion message to found paths box
+                const foundFeed = document.getElementById('foundFeed');
+                const emptyMsg = foundFeed.querySelector('div[style*="text-align: center"]');
+                if (foundCount > 0) {
+                    const completeItem = document.createElement('div');
+                    completeItem.className = 'feed-item success';
+                    completeItem.style.background = 'rgba(46, 204, 113, 0.2)';
+                    completeItem.innerHTML = `
+                        <div class="feed-status" style="background: #2ecc71;"></div>
+                        <span class="feed-url"><strong>Scan Complete!</strong> ${foundCount} paths found in ${elapsed}s</span>
+                    `;
+                    foundFeed.insertBefore(completeItem, foundFeed.firstChild);
+                }
+            } else if (scanQueue.length > 0) {
+                const feed = document.getElementById('liveFeed');
+                const item = document.createElement('div');
+                item.className = 'feed-item fail';
+                item.style.background = 'rgba(231, 76, 60, 0.2)';
+                item.innerHTML = `
+                    <div class="feed-status" style="background: #e74c3c;"></div>
+                    <span class="feed-url"><strong>Scan Stopped!</strong> ${completedScans} scanned, ${scanQueue.length} remaining</span>
+                `;
+                feed.insertBefore(item, feed.firstChild);
+            }
+        }
+    </script>
+</body>
+</html>
